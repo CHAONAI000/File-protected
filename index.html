@@ -1,30 +1,201 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Unauthorized</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loadstring Maker Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="apple-touch-icon" href="https://img.icons8.com/fluency/200/lightning-bolt.png">
     <style>
-        body {
-            background-color: #161b22; /* สีพื้นหลังให้เหมือน GitHub Dark */
-            color: #ffffff;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
+        body { font-family: 'Inter', sans-serif; }
+        
+        .glass {
+            background: hsla(0, 0%, 100%, 0.1);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
         }
-        .container { text-align: center; }
-        h1 { font-size: 24px; margin-bottom: 10px; }
-        p { color: #8b949e; font-size: 16px; }
+
+        /* อนิเมชั่นปุ่มกด */
+        .btn-active:active { transform: scale(0.96); filter: brightness(0.9); }
+        
+        /* อนิเมชั่นตัวหนังสือพิมพ์ดีด */
+        .char-pop {
+            display: inline-block;
+            animation: charAppear 0.2s ease-out forwards;
+        }
+
+        @keyframes charAppear {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* อนิเมชั่นตอนเปิดแอป */
+        .slide-up { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
     </style>
 </head>
-<body>
-    <div class="container">
-        <h1>Nuh uh</h1>
-        <h2>YOU'RE NOT SUPPOSE TO BE HERE</h2>
-        <p>NOW GET OUT!!!</p>
+<body class="min-h-screen w-full flex items-center justify-center p-4" style="background-color: hsl(212, 90%, 45%);">
+
+    <div class="glass w-full max-w-xl rounded-[2.5rem] shadow-2xl p-8 slide-up relative overflow-hidden">
+        
+        <div class="flex items-start justify-between mb-8">
+            <div class="flex-1 text-center">
+                <h1 class="text-white text-4xl font-bold tracking-tight">Loadstring Maker</h1>
+                <p id="statusMsg" class="text-white/70 text-sm mt-2">Paste a script link and generate a loadstring instantly.</p>
+            </div>
+            <button onclick="toggleHistory()" class="p-2 rounded-lg text-white/90 hover:bg-white/15 transition-all relative btn-active" title="History">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>
+                <span id="historyBadge" class="absolute -top-1 -right-1 bg-white text-blue-600 text-[10px] font-bold px-1.5 rounded-full hidden">0</span>
+            </button>
+        </div>
+
+        <div class="space-y-4">
+            <div>
+                <label class="block text-white/90 text-sm font-medium mb-2">Script link</label>
+                <input type="text" id="scriptInput" 
+                    oninput="handleInput()"
+                    class="w-full bg-white rounded-xl px-4 py-4 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-white/20 transition-all text-base"
+                    placeholder="https://example.com/script.lua">
+                <button onclick="pasteFromClipboard()" class="mt-2 text-[10px] text-white/50 hover:text-white uppercase tracking-widest transition-all">
+                    [ Click to Paste from Clipboard ]
+                </button>
+            </div>
+
+            <button onclick="generateLoadstring()" 
+                class="w-full h-14 bg-white text-[hsl(212,90%,45%)] font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-white/95 transition-all btn-active shadow-lg">
+                <span class="text-xl">🪄</span> Create Loadstring
+            </button>
+        </div>
+
+        <div class="mt-8 space-y-4">
+            <label class="block text-white/90 text-sm font-medium">Output</label>
+            <div id="outputBox" class="w-full bg-[#0b1120] rounded-2xl p-6 min-h-[120px] border border-white/10 text-gray-500 font-mono text-sm break-all transition-all leading-relaxed">
+                Your generated loadstring will appear here.
+            </div>
+
+            <button onclick="copyToClipboard()" id="copyBtn"
+                class="w-full py-4 rounded-xl border-2 border-white/30 bg-white/10 text-white font-semibold flex items-center justify-center gap-2 hover:bg-white/20 transition-all btn-active">
+                <span>📋</span> Copy Result
+            </button>
+        </div>
+
+        <div id="historyPanel" class="absolute inset-0 bg-[#0b1120] translate-x-full transition-transform duration-500 ease-out p-8 z-10">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-white text-xl font-bold">Recent Scripts</h2>
+                <button onclick="toggleHistory()" class="text-white/60 hover:text-white text-sm">Close</button>
+            </div>
+            <div id="historyList" class="space-y-3 overflow-y-auto max-h-[350px] pr-2">
+                </div>
+        </div>
+
     </div>
+
+    <script>
+        let history = JSON.parse(localStorage.getItem('ls_history') || '[]');
+        let isTyping = false;
+
+        function updateHistoryUI() {
+            const list = document.getElementById('historyList');
+            const badge = document.getElementById('historyBadge');
+            
+            if (history.length > 0) {
+                badge.innerText = history.length;
+                badge.classList.remove('hidden');
+                list.innerHTML = history.map((item, index) => `
+                    <div class="bg-white/5 p-4 rounded-xl border border-white/10 hover:bg-white/10 cursor-pointer transition-all btn-active mb-2" onclick="useHistory(${index})">
+                        <p class="text-white/80 text-xs truncate">${item}</p>
+                    </div>
+                `).join('');
+            } else {
+                list.innerHTML = '<p class="text-white/40 text-sm text-center mt-10">No history found.</p>';
+            }
+        }
+
+        function toggleHistory() {
+            const panel = document.getElementById('historyPanel');
+            panel.classList.toggle('translate-x-full');
+            updateHistoryUI();
+        }
+
+        function handleInput() {
+            const val = document.getElementById('scriptInput').value;
+            if (val.trim().startsWith('http')) {
+                generateLoadstring();
+            }
+        }
+
+        async function pasteFromClipboard() {
+            try {
+                const text = await navigator.clipboard.readText();
+                document.getElementById('scriptInput').value = text;
+                generateLoadstring();
+            } catch (err) {
+                console.log("Clipboard access denied");
+            }
+        }
+
+        function generateLoadstring() {
+            if (isTyping) return;
+            const input = document.getElementById('scriptInput').value.trim();
+            const output = document.getElementById('outputBox');
+            
+            if (!input) return;
+
+            const finalStr = `loadstring(game:HttpGet("${input}"))()`;
+            
+            // Start Typewriter Animation
+            isTyping = true;
+            output.innerHTML = '';
+            output.classList.replace('text-gray-500', 'text-white');
+
+            let charIndex = 0;
+            function type() {
+                if (charIndex < finalStr.length) {
+                    const span = document.createElement('span');
+                    span.innerText = finalStr.charAt(charIndex);
+                    span.className = 'char-pop';
+                    output.appendChild(span);
+                    charIndex++;
+                    setTimeout(type, 15);
+                } else {
+                    isTyping = false;
+                }
+            }
+            type();
+
+            // Save to History
+            if (!history.includes(input)) {
+                history.unshift(input);
+                if (history.length > 10) history.pop();
+                localStorage.setItem('ls_history', JSON.stringify(history));
+                updateHistoryUI();
+            }
+        }
+
+        function useHistory(index) {
+            document.getElementById('scriptInput').value = history[index];
+            toggleHistory();
+            generateLoadstring();
+        }
+
+        function copyToClipboard() {
+            const text = document.getElementById('outputBox').innerText;
+            if (text.includes('appear here')) return;
+
+            navigator.clipboard.writeText(text);
+            const btn = document.getElementById('copyBtn');
+            const original = btn.innerHTML;
+            btn.innerHTML = "<span>✅</span> Success!";
+            setTimeout(() => btn.innerHTML = original, 2000);
+        }
+
+        // Init
+        updateHistoryUI();
+    </script>
 </body>
 </html>
